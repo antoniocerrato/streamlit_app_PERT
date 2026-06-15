@@ -1,0 +1,9 @@
+Activity,Duration,Predecessors
+A,4,
+B,3,A
+C,5,A
+D,2,"B, C"
+E,6,B
+F,4,"D, E"
+G,3,C
+H,2,"F, G"
