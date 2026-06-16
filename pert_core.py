@@ -10,6 +10,8 @@ from typing import Dict, List, Sequence, Set, Tuple
 import pandas as pd
 
 TOL = 1e-9
+DETERMINISTIC_MODE = "Single duration"
+PROBABILISTIC_MODE = "Three estimates"
 
 
 def activity_names(n: int) -> List[str]:
@@ -38,14 +40,44 @@ def split_predecessors(value: object) -> Set[str]:
     return {token.strip() for token in re.split(r"[,;]", text) if token.strip()}
 
 
+def expected_pert_duration(optimistic: float, most_likely: float, pessimistic: float) -> float:
+    """Return the beta-PERT expected activity duration."""
+    return (optimistic + 4 * most_likely + pessimistic) / 6
+
+
+def pert_variance(optimistic: float, pessimistic: float) -> float:
+    """Return the classical PERT activity-duration variance."""
+    return ((pessimistic - optimistic) / 6) ** 2
+
+
+def parse_non_negative_number(
+    value: object, activity: str, label: str, errors: List[str]
+) -> float:
+    """Parse a non-negative duration-like value and collect validation errors."""
+    try:
+        number = float(value)
+        if number < 0:
+            raise ValueError
+        return number
+    except (TypeError, ValueError):
+        errors.append(f"Activity {activity}: {label} must be a non-negative number.")
+        return 0.0
+
+
 def dataframe_to_project(
     df: pd.DataFrame,
+    duration_mode: str = DETERMINISTIC_MODE,
 ) -> Tuple[List[str], Dict[str, float], Dict[str, Set[str]], List[str], List[str]]:
     """Parse an input table and return project data, errors, and warnings."""
     errors: List[str] = []
     warnings: List[str] = []
 
-    required = {"Activity", "Duration", "Predecessors"}
+    if duration_mode == PROBABILISTIC_MODE:
+        duration_columns = {"Optimistic", "Most likely", "Pessimistic"}
+    else:
+        duration_columns = {"Duration"}
+
+    required = {"Activity", "Predecessors"}.union(duration_columns)
     missing = required.difference(df.columns)
     if missing:
         return [], {}, {}, [f"Missing columns: {', '.join(sorted(missing))}."], []
@@ -68,14 +100,28 @@ def dataframe_to_project(
 
     for _, row in work.iterrows():
         activity = row["Activity"]
-        try:
-            duration = float(row["Duration"])
-            if duration < 0:
-                raise ValueError
-            durations[activity] = duration
-        except (TypeError, ValueError):
-            errors.append(f"Activity {activity}: duration must be a non-negative number.")
-            durations[activity] = 0.0
+        if duration_mode == PROBABILISTIC_MODE:
+            optimistic = parse_non_negative_number(
+                row["Optimistic"], activity, "optimistic duration", errors
+            )
+            most_likely = parse_non_negative_number(
+                row["Most likely"], activity, "most likely duration", errors
+            )
+            pessimistic = parse_non_negative_number(
+                row["Pessimistic"], activity, "pessimistic duration", errors
+            )
+            if not optimistic <= most_likely <= pessimistic:
+                errors.append(
+                    f"Activity {activity}: duration estimates must satisfy optimistic <= "
+                    "most likely <= pessimistic."
+                )
+            durations[activity] = expected_pert_duration(
+                optimistic, most_likely, pessimistic
+            )
+        else:
+            durations[activity] = parse_non_negative_number(
+                row["Duration"], activity, "duration", errors
+            )
 
         pred_set = split_predecessors(row["Predecessors"])
         predecessors[activity] = pred_set
@@ -96,6 +142,27 @@ def dataframe_to_project(
         )
 
     return activities, durations, predecessors, errors, warnings
+
+
+def dataframe_to_pert_variances(df: pd.DataFrame) -> Dict[str, float]:
+    """Return PERT variances from a three-estimate activity table."""
+    variances: Dict[str, float] = {}
+    if not {"Activity", "Optimistic", "Pessimistic"}.issubset(df.columns):
+        return variances
+
+    work = df.copy()
+    work["Activity"] = work["Activity"].fillna("").astype(str).str.strip()
+    work = work[work["Activity"] != ""].reset_index(drop=True)
+    for _, row in work.iterrows():
+        activity = row["Activity"]
+        try:
+            optimistic = float(row["Optimistic"])
+            pessimistic = float(row["Pessimistic"])
+        except (TypeError, ValueError):
+            variances[activity] = 0.0
+            continue
+        variances[activity] = pert_variance(optimistic, pessimistic)
+    return variances
 
 
 def successor_sets(
@@ -175,6 +242,7 @@ def generate_random_project(
     seed: int,
     ensure_predecessor: bool,
     remove_redundant: bool,
+    duration_mode: str = DETERMINISTIC_MODE,
 ) -> pd.DataFrame:
     """Generate a DAG by allowing arcs only from lower to higher indices."""
     rng = random.Random(seed)
@@ -192,13 +260,37 @@ def generate_random_project(
     if remove_redundant:
         predecessors = transitive_reduction(activities, predecessors)
 
-    return pd.DataFrame(
-        {
-            "Activity": activities,
-            "Duration": [durations[a] for a in activities],
-            "Predecessors": [", ".join(sorted(predecessors[a])) for a in activities],
-        }
-    )
+    data = {
+        "Activity": activities,
+        "Predecessors": [", ".join(sorted(predecessors[a])) for a in activities],
+    }
+    if duration_mode == PROBABILISTIC_MODE:
+        optimistic_values = []
+        most_likely_values = []
+        pessimistic_values = []
+        spread_limit = max(1, max_duration - min_duration)
+        for activity in activities:
+            most_likely = durations[activity]
+            optimistic = max(
+                min_duration, most_likely - rng.randint(0, spread_limit // 2 + 1)
+            )
+            pessimistic = min(
+                max_duration, most_likely + rng.randint(0, spread_limit // 2 + 1)
+            )
+            optimistic_values.append(optimistic)
+            most_likely_values.append(most_likely)
+            pessimistic_values.append(pessimistic)
+        data.update(
+            {
+                "Optimistic": optimistic_values,
+                "Most likely": most_likely_values,
+                "Pessimistic": pessimistic_values,
+            }
+        )
+    else:
+        data["Duration"] = [durations[a] for a in activities]
+
+    return pd.DataFrame(data)
 
 
 def enumerate_critical_paths(

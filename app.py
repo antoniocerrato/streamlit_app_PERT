@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+import math
 import re
 from pathlib import Path
 from typing import Dict, List, Sequence, Set, Tuple
@@ -9,9 +10,13 @@ import pandas as pd
 import streamlit as st
 
 from pert_core import (
+    DETERMINISTIC_MODE,
+    PROBABILISTIC_MODE,
     TOL,
     calculate_cpm,
+    dataframe_to_pert_variances,
     dataframe_to_project,
+    expected_pert_duration,
     fmt,
     generate_random_project,
     topological_layers,
@@ -259,6 +264,7 @@ def explain_activity(
     durations: Dict[str, float],
     predecessors: Dict[str, Set[str]],
     metadata: Dict[str, object],
+    duration_label: str = "Duration",
 ) -> None:
     successors = metadata["successors"]
     es = metadata["es"]
@@ -269,7 +275,7 @@ def explain_activity(
     a_tex = tex_name(activity)
 
     st.subheader(f"Calculation for activity {activity}")
-    st.markdown(f"**Duration:** `{fmt(durations[activity])}`")
+    st.markdown(f"**{duration_label}:** `{fmt(durations[activity])}`")
 
     pred = sorted(predecessors[activity])
     if pred:
@@ -334,6 +340,56 @@ def display_theory() -> None:
         st.warning("No theory Markdown file was found.")
 
 
+def as_float(value: object, default: float = 0.0) -> float:
+    try:
+        if pd.isna(value):
+            return default
+    except (TypeError, ValueError):
+        pass
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def normalize_duration_columns(df: pd.DataFrame, duration_mode: str) -> pd.DataFrame:
+    """Keep the editable table shape aligned with the selected duration model."""
+    work = df.copy()
+    if "Activity" not in work.columns:
+        work["Activity"] = []
+    if "Predecessors" not in work.columns:
+        work["Predecessors"] = ""
+
+    if duration_mode == PROBABILISTIC_MODE:
+        if not {"Optimistic", "Most likely", "Pessimistic"}.issubset(work.columns):
+            base = work["Duration"] if "Duration" in work.columns else [1.0] * len(work)
+            values = [as_float(value, 1.0) for value in base]
+            work["Optimistic"] = values
+            work["Most likely"] = values
+            work["Pessimistic"] = values
+        return work[["Activity", "Optimistic", "Most likely", "Pessimistic", "Predecessors"]]
+
+    if "Duration" not in work.columns:
+        durations = []
+        for _, row in work.iterrows():
+            durations.append(
+                expected_pert_duration(
+                    as_float(row.get("Optimistic"), 1.0),
+                    as_float(row.get("Most likely"), 1.0),
+                    as_float(row.get("Pessimistic"), 1.0),
+                )
+            )
+        work["Duration"] = durations
+    return work[["Activity", "Duration", "Predecessors"]]
+
+
+def normal_cdf(value: float, mean: float, std_dev: float) -> float:
+    if std_dev <= TOL:
+        return 1.0 if value >= mean else 0.0
+    z = (value - mean) / std_dev
+    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
+
+
 st.set_page_config(
     page_title="Didactic PERT / CPM — Activity on Node",
     page_icon="🕸️",
@@ -347,6 +403,24 @@ st.caption(
 )
 
 with st.sidebar:
+    st.header("Duration model")
+    duration_mode = st.radio(
+        "Duration input",
+        [DETERMINISTIC_MODE, PROBABILISTIC_MODE],
+        help=(
+            "Use one known duration, or three PERT estimates: optimistic, most likely, "
+            "and pessimistic."
+        ),
+    )
+    if "duration_mode" not in st.session_state:
+        st.session_state.duration_mode = duration_mode
+    elif st.session_state.duration_mode != duration_mode and "project_df" in st.session_state:
+        st.session_state.project_df = normalize_duration_columns(
+            st.session_state.project_df, duration_mode
+        )
+        st.session_state.duration_mode = duration_mode
+
+    st.divider()
     st.header("Random project generator")
     n = st.slider("Number of activities", min_value=4, max_value=25, value=9)
     min_duration = st.number_input("Minimum duration", min_value=1, max_value=50, value=1)
@@ -389,6 +463,15 @@ if "project_df" not in st.session_state or generate:
         seed=int(seed),
         ensure_predecessor=ensure_predecessor,
         remove_redundant=remove_redundant,
+        duration_mode=duration_mode,
+    )
+    st.session_state.project_df = normalize_duration_columns(
+        st.session_state.project_df, duration_mode
+    )
+    st.session_state.duration_mode = duration_mode
+else:
+    st.session_state.project_df = normalize_duration_columns(
+        st.session_state.project_df, duration_mode
     )
 
 input_tab, network_tab, calculations_tab, theory_tab = st.tabs(
@@ -402,17 +485,34 @@ input_tab, network_tab, calculations_tab, theory_tab = st.tabs(
 
 with input_tab:
     st.header("Project activity list")
-    st.markdown(
-        "Enter one activity per row. In **Predecessors**, use comma-separated activity names. "
-        "An empty predecessor set means that the activity can start at time zero."
-    )
-
-    edited_df = st.data_editor(
-        st.session_state.project_df,
-        num_rows="dynamic",
-        use_container_width=True,
-        hide_index=True,
-        column_config={
+    if duration_mode == PROBABILISTIC_MODE:
+        st.markdown(
+            "Enter one activity per row with PERT duration estimates. In **Predecessors**, "
+            "use comma-separated activity names."
+        )
+        column_config = {
+            "Activity": st.column_config.TextColumn(
+                "Activity", help="Unique activity identifier, for example A or Excavation."
+            ),
+            "Optimistic": st.column_config.NumberColumn(
+                "Optimistic", min_value=0.0, step=1.0, format="%.2f"
+            ),
+            "Most likely": st.column_config.NumberColumn(
+                "Most likely", min_value=0.0, step=1.0, format="%.2f"
+            ),
+            "Pessimistic": st.column_config.NumberColumn(
+                "Pessimistic", min_value=0.0, step=1.0, format="%.2f"
+            ),
+            "Predecessors": st.column_config.TextColumn(
+                "Predecessors", help="Comma-separated direct predecessors, for example A, C."
+            ),
+        }
+    else:
+        st.markdown(
+            "Enter one activity per row. In **Predecessors**, use comma-separated activity names. "
+            "An empty predecessor set means that the activity can start at time zero."
+        )
+        column_config = {
             "Activity": st.column_config.TextColumn(
                 "Activity", help="Unique activity identifier, for example A or Excavation."
             ),
@@ -422,12 +522,21 @@ with input_tab:
             "Predecessors": st.column_config.TextColumn(
                 "Predecessors", help="Comma-separated direct predecessors, for example A, C."
             ),
-        },
-        key="activity_editor",
+        }
+
+    edited_df = st.data_editor(
+        st.session_state.project_df,
+        num_rows="dynamic",
+        use_container_width=True,
+        hide_index=True,
+        column_config=column_config,
+        key=f"activity_editor_{duration_mode}",
     )
     st.session_state.project_df = edited_df
 
-    activities, durations, predecessors, errors, warnings = dataframe_to_project(edited_df)
+    activities, durations, predecessors, errors, warnings = dataframe_to_project(
+        edited_df, duration_mode
+    )
     for warning in warnings:
         st.warning(warning)
     for error in errors:
@@ -460,24 +569,54 @@ with input_tab:
 valid_project = False
 results_df: pd.DataFrame | None = None
 metadata: Dict[str, object] | None = None
+activity_variances: Dict[str, float] = {}
+critical_path_variances: List[float] = []
 activities, durations, predecessors, errors, warnings = dataframe_to_project(
-    st.session_state.project_df
+    st.session_state.project_df, duration_mode
 )
 if not errors:
     _, cycle_nodes = topological_layers(activities, predecessors)
     valid_project = not cycle_nodes
 if valid_project:
     results_df, metadata = calculate_cpm(activities, durations, predecessors)
+    if duration_mode == PROBABILISTIC_MODE:
+        activity_variances = dataframe_to_pert_variances(st.session_state.project_df)
+        critical_path_variances = [
+            sum(activity_variances.get(activity, 0.0) for activity in path)
+            for path in metadata["critical_paths"]
+        ]
+        estimate_columns = ["Activity", "Optimistic", "Most likely", "Pessimistic"]
+        estimates = st.session_state.project_df[estimate_columns].set_index("Activity")
+        results_df.insert(
+            2, "Optimistic", results_df["Activity"].map(estimates["Optimistic"])
+        )
+        results_df.insert(
+            3, "Most likely", results_df["Activity"].map(estimates["Most likely"])
+        )
+        results_df.insert(
+            4, "Pessimistic", results_df["Activity"].map(estimates["Pessimistic"])
+        )
+        results_df = results_df.rename(columns={"Duration": "Expected duration"})
+        results_df["Variance"] = results_df["Activity"].map(activity_variances)
 
 with network_tab:
     if not valid_project or results_df is None or metadata is None:
         st.warning("Correct the input errors in the first tab before building the network.")
     else:
-        c1, c2, c3, c4 = st.columns(4)
-        c1.metric("Project duration", fmt(float(metadata["project_duration"])))
-        c2.metric("Activities", len(activities))
-        c3.metric("Critical activities", sum(bool(v) for v in metadata["critical"].values()))
-        c4.metric("Critical paths found", len(metadata["critical_paths"]))
+        if duration_mode == PROBABILISTIC_MODE:
+            c1, c2, c3, c4, c5 = st.columns(5)
+            project_variance = max(critical_path_variances, default=0.0)
+            c1.metric("Expected duration", fmt(float(metadata["project_duration"])))
+            c2.metric("Std. deviation", fmt(math.sqrt(project_variance)))
+            c3.metric("Activities", len(activities))
+            c4.metric("Critical activities", sum(bool(v) for v in metadata["critical"].values()))
+            c5.metric("Critical paths found", len(metadata["critical_paths"]))
+        else:
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Project duration", fmt(float(metadata["project_duration"])))
+            c2.metric("Activities", len(activities))
+            c3.metric("Critical activities", sum(bool(v) for v in metadata["critical"].values()))
+            c4.metric("Critical paths found", len(metadata["critical_paths"]))
 
         st.subheader("Activity-on-node network")
         dot_graph = build_dot(activities, durations, predecessors, metadata)
@@ -520,22 +659,49 @@ with network_tab:
             "it is the path whose total duration determines the project duration."
         )
 
+        if duration_mode == PROBABILISTIC_MODE:
+            st.subheader("Target-date probability")
+            project_mean = float(metadata["project_duration"])
+            project_variance = max(critical_path_variances, default=0.0)
+            project_std_dev = math.sqrt(project_variance)
+            target = st.number_input(
+                "Target completion time",
+                min_value=0.0,
+                value=float(round(project_mean, 2)),
+                step=1.0,
+            )
+            probability = normal_cdf(float(target), project_mean, project_std_dev)
+            st.metric("Approx. probability of finishing by target", f"{probability:.1%}")
+            st.caption(
+                "This approximation uses the expected critical path duration and the summed "
+                "PERT variances along the most variable critical path."
+            )
+
 with calculations_tab:
     if not valid_project or results_df is None or metadata is None:
         st.warning("Correct the input errors in the first tab before calculating the schedule.")
     else:
         st.header("Forward pass, backward pass, and floats")
-        styled = results_df.style.format(
-            {
-                "Duration": "{:.2f}",
-                "ES": "{:.2f}",
-                "EF": "{:.2f}",
-                "LS": "{:.2f}",
-                "LF": "{:.2f}",
-                "Total float": "{:.2f}",
-                "Free float": "{:.2f}",
-            }
-        ).map(
+        numeric_formats = {
+            "Duration": "{:.2f}",
+            "Expected duration": "{:.2f}",
+            "Optimistic": "{:.2f}",
+            "Most likely": "{:.2f}",
+            "Pessimistic": "{:.2f}",
+            "Variance": "{:.4f}",
+            "ES": "{:.2f}",
+            "EF": "{:.2f}",
+            "LS": "{:.2f}",
+            "LF": "{:.2f}",
+            "Total float": "{:.2f}",
+            "Free float": "{:.2f}",
+        }
+        numeric_formats = {
+            column: fmt_string
+            for column, fmt_string in numeric_formats.items()
+            if column in results_df.columns
+        }
+        styled = results_df.style.format(numeric_formats).map(
             lambda value: "font-weight: bold; background-color: #fdecec;"
             if value == "Yes"
             else "",
@@ -553,7 +719,13 @@ with calculations_tab:
         st.divider()
         st.subheader("Step-by-step activity explanation")
         selected = st.selectbox("Choose an activity", metadata["topological_order"])
-        explain_activity(selected, durations, predecessors, metadata)
+        explain_activity(
+            selected,
+            durations,
+            predecessors,
+            metadata,
+            "Expected duration" if duration_mode == PROBABILISTIC_MODE else "Duration",
+        )
 
         st.divider()
         st.subheader("Calculation sequence")

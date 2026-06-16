@@ -9,11 +9,13 @@ This application constructs and analyses an activity-on-node project network fro
 - validation of unknown predecessors, self-dependencies, duplicate names, and cycles;
 - optional transitive reduction to remove redundant precedence arcs;
 - set-based topological layers;
+- deterministic one-duration mode and probabilistic three-estimate PERT mode;
 - forward-pass calculation of ES and EF;
 - backward-pass calculation of LS and LF;
 - total float and free float;
 - identification of critical activities, critical arcs, and multiple critical paths;
 - Graphviz activity-on-node diagram;
+- PERT expected durations, variances, critical-path standard deviation, and target-date probability;
 - step-by-step explanation for a selected activity;
 - downloadable input and result tables;
 - integrated mathematical theory.
@@ -34,11 +36,28 @@ streamlit run app.py
 
 ## Input format
 
-The editable table contains three columns:
+The editable table can be used in two duration modes.
+
+In single-duration mode it contains three columns:
 
 - `Activity`: a unique identifier;
 - `Duration`: a non-negative numeric duration;
 - `Predecessors`: comma-separated direct predecessor names.
+
+In three-estimate mode it contains five columns:
+
+- `Activity`: a unique identifier;
+- `Optimistic`: the best-case duration estimate;
+- `Most likely`: the modal duration estimate;
+- `Pessimistic`: the worst-case duration estimate;
+- `Predecessors`: comma-separated direct predecessor names.
+
+The probabilistic mode uses the classical PERT formulas:
+
+```text
+expected duration = (optimistic + 4 * most likely + pessimistic) / 6
+variance = ((pessimistic - optimistic) / 6) ** 2
+```
 
 Example:
 

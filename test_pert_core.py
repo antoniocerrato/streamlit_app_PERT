@@ -1,6 +1,16 @@
 import unittest
 
-from pert_core import calculate_cpm, generate_random_project, topological_layers, transitive_reduction
+import pandas as pd
+
+from pert_core import (
+    PROBABILISTIC_MODE,
+    calculate_cpm,
+    dataframe_to_pert_variances,
+    dataframe_to_project,
+    generate_random_project,
+    topological_layers,
+    transitive_reduction,
+)
 
 
 class PertCoreTests(unittest.TestCase):
@@ -44,6 +54,26 @@ class PertCoreTests(unittest.TestCase):
             }
             _, remaining = topological_layers(activities, predecessors)
             self.assertFalse(remaining)
+
+    def test_three_estimate_duration_parser(self):
+        df = pd.DataFrame(
+            {
+                "Activity": ["A"],
+                "Optimistic": [2],
+                "Most likely": [5],
+                "Pessimistic": [8],
+                "Predecessors": [""],
+            }
+        )
+        activities, durations, predecessors, errors, warnings = dataframe_to_project(
+            df, PROBABILISTIC_MODE
+        )
+        self.assertEqual(activities, ["A"])
+        self.assertEqual(predecessors, {"A": set()})
+        self.assertFalse(errors)
+        self.assertFalse(warnings)
+        self.assertEqual(durations["A"], 5)
+        self.assertEqual(dataframe_to_pert_variances(df)["A"], 1)
 
 
 if __name__ == "__main__":
