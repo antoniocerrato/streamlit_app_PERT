@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date, timedelta
 import html
 import math
 import re
@@ -703,17 +704,42 @@ with network_tab:
             project_mean = float(metadata["project_duration"])
             project_variance = max(critical_path_variances, default=0.0)
             project_std_dev = math.sqrt(project_variance)
-            target = st.number_input(
-                "Target completion time",
-                min_value=0.0,
-                value=float(round(project_mean, 2)),
-                step=1.0,
+            target_mode = st.radio(
+                "Target type",
+                ["Project time", "Calendar date"],
+                horizontal=True,
             )
+            if target_mode == "Calendar date":
+                today = date.today()
+                default_target_date = today + timedelta(days=max(0, round(project_mean)))
+                date_col1, date_col2 = st.columns(2)
+                start_date = date_col1.date_input("Project start date", value=today)
+                target_date = date_col2.date_input(
+                    "Target finish date", value=default_target_date
+                )
+                if target_date < start_date:
+                    st.warning(
+                        "The target finish date is before the project start date, "
+                        "so the available project time is treated as zero."
+                    )
+                target = max(0.0, float((target_date - start_date).days))
+                st.caption(
+                    f"The selected date allows `{fmt(target)}` project time units. "
+                    "Calendar dates assume the project durations are expressed in days."
+                )
+            else:
+                target = st.number_input(
+                    "Target completion time",
+                    min_value=0.0,
+                    value=float(round(project_mean, 2)),
+                    step=1.0,
+                )
             probability = normal_cdf(float(target), project_mean, project_std_dev)
             metric_col, chart_col = st.columns([1, 2])
             metric_col.metric(
                 "Approx. probability of finishing by target", f"{probability:.1%}"
             )
+            metric_col.markdown(f"Target time: `{fmt(float(target))}`")
             metric_col.markdown(f"Mean: `{fmt(project_mean)}`")
             metric_col.markdown(f"Std. deviation: `{fmt(project_std_dev)}`")
 
