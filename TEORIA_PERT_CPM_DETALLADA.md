@@ -30,36 +30,36 @@ Antes de formular el algoritmo, conviene aclarar los símbolos que aparecen en l
 La expresión
 
 \[
-a\in A
+a\in \mathcal A
 \]
 
 se lee:
 
-> “\(a\) pertenece al conjunto \(A\)”
+> “\(a\) pertenece al conjunto \(\mathcal A\)”
 
-Significa que \(a\) es uno de los elementos de \(A\).
+Significa que \(a\) es uno de los elementos de \(\mathcal A\).
 
 Por ejemplo, si
 
 \[
-A=\{A,B,C,D\},
+\mathcal A=\{A,B,C,D\},
 \]
 
 entonces
 
 \[
-B\in A.
+B\in \mathcal A.
 \]
 
 La expresión contraria es
 
 \[
-a\notin A,
+a\notin \mathcal A,
 \]
 
 que se lee:
 
-> “\(a\) no pertenece al conjunto \(A\)”.
+> “\(a\) no pertenece al conjunto \(\mathcal A\)”.
 
 ### 2.2. Subconjunto: \(\subseteq\)
 
@@ -112,29 +112,29 @@ significa que la actividad \(A\) no tiene predecesoras y, por tanto, puede comen
 La expresión
 
 \[
-A\setminus Q_k
+\mathcal A\setminus Q_k
 \]
 
 se lee:
 
-> “\(A\) menos \(Q_k\)”
+> “\(\mathcal A\) menos \(Q_k\)”
 
 También puede leerse como:
 
-> “la diferencia entre los conjuntos \(A\) y \(Q_k\)”.
+> “la diferencia entre los conjuntos \(\mathcal A\) y \(Q_k\)”.
 
 Se define mediante
 
 \[
-A\setminus Q_k=\{a\in A\mid a\notin Q_k\}.
+\mathcal A\setminus Q_k=\{a\in \mathcal A\mid a\notin Q_k\}.
 \]
 
-Es decir, contiene los elementos que pertenecen a \(A\), pero no pertenecen a \(Q_k\).
+Es decir, contiene los elementos que pertenecen a \(\mathcal A\), pero no pertenecen a \(Q_k\).
 
-En el algoritmo, \(A\) es el conjunto de todas las actividades y \(Q_k\) es el conjunto de actividades que ya se han procesado. Por tanto,
+En el algoritmo, \(\mathcal A\) es el conjunto de todas las actividades y \(Q_k\) es el conjunto de actividades que ya se han procesado. Por tanto,
 
 \[
-A\setminus Q_k
+\mathcal A\setminus Q_k
 \]
 
 es el conjunto de actividades que todavía están pendientes de procesar.
@@ -154,12 +154,12 @@ se lee:
 Por ejemplo,
 
 \[
-\{a\in A\mid P(a)=\varnothing\}
+\{a\in \mathcal A\mid P(a)=\varnothing\}
 \]
 
 se lee:
 
-> “el conjunto de las actividades \(a\) que pertenecen a \(A\), tales que su conjunto de predecesoras es vacío”.
+> “el conjunto de las actividades \(a\) que pertenecen a \(\mathcal A\), tales que su conjunto de predecesoras es vacío”.
 
 Esta expresión describe el conjunto de actividades iniciales.
 
@@ -187,30 +187,30 @@ Q_{k+1}=Q_k\cup L_k,
 
 que significa que el nuevo conjunto de actividades procesadas se obtiene añadiendo a \(Q_k\) las actividades de la capa \(L_k\).
 
-### 2.7. Producto cartesiano: \(A\times A\)
+### 2.7. Producto cartesiano: \(\mathcal A\times \mathcal A\)
 
 La expresión
 
 \[
-A\times A
+\mathcal A\times \mathcal A
 \]
 
-es el conjunto de todos los pares ordenados que pueden formarse con elementos de \(A\):
+es el conjunto de todos los pares ordenados que pueden formarse con elementos de \(\mathcal A\):
 
 \[
-A\times A=\{(x,y)\mid x\in A,\ y\in A\}.
+\mathcal A\times \mathcal A=\{(x,y)\mid x\in \mathcal A,\ y\in \mathcal A\}.
 \]
 
 Si
 
 \[
-A=\{A,B\},
+\mathcal A=\{A,B\},
 \]
 
 entonces
 
 \[
-A\times A=\{(A,A),(A,B),(B,A),(B,B)\}.
+\mathcal A\times \mathcal A=\{(A,A),(A,B),(B,A),(B,B)\}.
 \]
 
 Los pares ordenados se utilizan para representar las flechas del grafo. El par \((A,B)\) representa una flecha dirigida desde \(A\) hasta \(B\).
@@ -220,7 +220,7 @@ Los pares ordenados se utilizan para representar las flechas del grafo. El par \
 La expresión
 
 \[
-\forall a\in A
+\forall a\in \mathcal A
 \]
 
 se lee:
@@ -230,7 +230,7 @@ se lee:
 Por ejemplo,
 
 \[
-\forall a\in A,\qquad a\notin P(a)
+\forall a\in \mathcal A,\qquad a\notin P(a)
 \]
 
 significa que ninguna actividad puede aparecer como predecesora de sí misma.
@@ -280,23 +280,23 @@ El máximo se usa en el recorrido hacia delante porque una actividad debe espera
 Sea el conjunto finito de actividades del proyecto
 
 \[
-A=\{a_1,a_2,\ldots,a_n\}.
+\mathcal A=\{a_1,a_2,\ldots,a_n\}.
 \]
 
 Esta expresión se lee:
 
-> “\(A\) es el conjunto formado por las actividades \(a_1,a_2,\ldots,a_n\)”.
+> “\(\mathcal A\) es el conjunto formado por las actividades \(a_1,a_2,\ldots,a_n\)”.
 
 En un proyecto concreto podría ser
 
 \[
-A=\{A,B,C,D,E,F,G,H\}.
+\mathcal A=\{A,B,C,D,E,F,G,H\}.
 \]
 
-Para cada actividad \(a\in A\), se define su conjunto de predecesoras directas:
+Para cada actividad \(a\in \mathcal A\), se define su conjunto de predecesoras directas:
 
 \[
-P(a)\subseteq A.
+P(a)\subseteq \mathcal A.
 \]
 
 La letra \(P\) procede de *predecessors*. La expresión indica que \(P(a)\) es un conjunto cuyos elementos son actividades del proyecto.
@@ -316,10 +316,10 @@ Su significado práctico es que \(D\) no puede comenzar hasta que hayan terminad
 La información completa de precedencias puede considerarse una función
 
 \[
-P:A\longrightarrow 2^A.
+P:\mathcal A\longrightarrow 2^{\mathcal A}.
 \]
 
-Aquí, \(2^A\) representa el conjunto de todos los subconjuntos posibles de \(A\), denominado conjunto potencia. La función \(P\) toma una actividad como entrada y devuelve un conjunto de actividades como salida.
+Aquí, \(2^{\mathcal A}\) representa el conjunto de todos los subconjuntos posibles de \(\mathcal A\), denominado conjunto potencia. La función \(P\) toma una actividad como entrada y devuelve un conjunto de actividades como salida.
 
 Por ejemplo:
 
@@ -348,12 +348,12 @@ Cada actividad debe tener un identificador diferente. No pueden existir dos fila
 Debe cumplirse
 
 \[
-\forall a\in A,\qquad P(a)\subseteq A.
+\forall a\in \mathcal A,\qquad P(a)\subseteq \mathcal A.
 \]
 
 Se lee:
 
-> “para toda actividad \(a\) del proyecto, todas las actividades incluidas en su conjunto de predecesoras deben pertenecer al conjunto de actividades \(A\)”.
+> “para toda actividad \(a\) del proyecto, todas las actividades incluidas en su conjunto de predecesoras deben pertenecer al conjunto de actividades \(\mathcal A\)”.
 
 Si se introduce
 
@@ -361,14 +361,14 @@ Si se introduce
 P(D)=\{B,X\}
 \]
 
-y \(X\notin A\), la entrada es incorrecta porque se hace referencia a una actividad inexistente.
+y \(X\notin \mathcal A\), la entrada es incorrecta porque se hace referencia a una actividad inexistente.
 
 ### 4.3. Una actividad no puede precederse a sí misma
 
 Debe cumplirse
 
 \[
-\forall a\in A,\qquad a\notin P(a).
+\forall a\in \mathcal A,\qquad a\notin P(a).
 \]
 
 Por ejemplo, no sería válido escribir
@@ -384,7 +384,7 @@ Esto crearía una dependencia inmediata de \(C\) respecto de sí misma.
 Se define una función de duración
 
 \[
-d:A\longrightarrow\mathbb{R}_{\geq 0},
+d:\mathcal A\longrightarrow\mathbb{R}_{\geq 0},
 \]
 
 donde \(\mathbb{R}_{\geq 0}\) es el conjunto de los números reales mayores o iguales que cero.
@@ -425,18 +425,18 @@ donde:
 En una red AON, cada nodo es una actividad, por lo que
 
 \[
-V=A.
+V=\mathcal A.
 \]
 
 El conjunto de arcos se define mediante
 
 \[
-E=\{(p,a)\in A\times A\mid p\in P(a)\}.
+E=\{(p,a)\in \mathcal A\times \mathcal A\mid p\in P(a)\}.
 \]
 
 La fórmula se lee paso a paso así:
 
-> “\(E\) es el conjunto de pares ordenados \((p,a)\) pertenecientes a \(A\times A\), tales que \(p\) pertenece al conjunto de predecesoras de \(a\)”.
+> “\(E\) es el conjunto de pares ordenados \((p,a)\) pertenecientes a \(\mathcal A\times \mathcal A\), tales que \(p\) pertenece al conjunto de predecesoras de \(a\)”.
 
 Su significado es sencillo: se dibuja una flecha desde \(p\) hasta \(a\) exactamente cuando \(p\) figura como predecesora de \(a\).
 
@@ -485,12 +485,12 @@ A ────┤        ├──→ D
 Además del conjunto de predecesoras, resulta útil definir el conjunto de sucesoras de una actividad.
 
 \[
-S(a)=\{b\in A\mid a\in P(b)\}.
+S(a)=\{b\in \mathcal A\mid a\in P(b)\}.
 \]
 
 Se lee:
 
-> “\(S(a)\) es el conjunto de actividades \(b\) pertenecientes a \(A\), tales que \(a\) pertenece al conjunto de predecesoras de \(b\)”.
+> “\(S(a)\) es el conjunto de actividades \(b\) pertenecientes a \(\mathcal A\), tales que \(a\) pertenece al conjunto de predecesoras de \(b\)”.
 
 En términos prácticos, \(S(a)\) contiene las actividades que dependen directamente de \(a\).
 
@@ -519,12 +519,12 @@ La función de predecesoras se utiliza principalmente en el recorrido hacia dela
 El conjunto de actividades iniciales es
 
 \[
-A_{\mathrm{inicio}}=\{a\in A\mid P(a)=\varnothing\}.
+\mathcal A_{\mathrm{inicio}}=\{a\in \mathcal A\mid P(a)=\varnothing\}.
 \]
 
 Se lee:
 
-> “el conjunto de actividades iniciales contiene las actividades \(a\) pertenecientes a \(A\), tales que su conjunto de predecesoras es vacío”.
+> “el conjunto de actividades iniciales contiene las actividades \(a\) pertenecientes a \(\mathcal A\), tales que su conjunto de predecesoras es vacío”.
 
 Estas actividades pueden comenzar en el instante cero.
 
@@ -533,12 +533,12 @@ Estas actividades pueden comenzar en el instante cero.
 El conjunto de actividades finales es
 
 \[
-A_{\mathrm{fin}}=\{a\in A\mid S(a)=\varnothing\}.
+\mathcal A_{\mathrm{fin}}=\{a\in \mathcal A\mid S(a)=\varnothing\}.
 \]
 
 Se lee:
 
-> “el conjunto de actividades finales contiene las actividades \(a\) pertenecientes a \(A\), tales que su conjunto de sucesoras es vacío”.
+> “el conjunto de actividades finales contiene las actividades \(a\) pertenecientes a \(\mathcal A\), tales que su conjunto de sucesoras es vacío”.
 
 Una red puede tener varias actividades iniciales y varias finales. Si se desea una única entrada y una única salida, pueden añadirse nodos ficticios de duración cero:
 
@@ -570,7 +570,7 @@ En la iteración \(k\), se define
 \[
 L_k=
 \left\{
- a\in A\setminus Q_k
+ a\in \mathcal A\setminus Q_k
  \;\middle|\;
  P(a)\subseteq Q_k
 \right\}.
@@ -578,12 +578,12 @@ L_k=
 
 La fórmula se lee:
 
-> “\(L_k\) es el conjunto de actividades \(a\) que pertenecen a \(A\) pero no pertenecen todavía a \(Q_k\), tales que todos los predecesores de \(a\) están incluidos en \(Q_k\)”.
+> “\(L_k\) es el conjunto de actividades \(a\) que pertenecen a \(\mathcal A\) pero no pertenecen todavía a \(Q_k\), tales que todos los predecesores de \(a\) están incluidos en \(Q_k\)”.
 
 Cada parte tiene una función concreta:
 
-- \(a\in A\): \(a\) debe ser una actividad del proyecto;
-- \(A\setminus Q_k\): la actividad no debe haber sido procesada antes;
+- \(a\in \mathcal A\): \(a\) debe ser una actividad del proyecto;
+- \(\mathcal A\setminus Q_k\): la actividad no debe haber sido procesada antes;
 - \(P(a)\subseteq Q_k\): todas sus predecesoras deben estar ya procesadas.
 
 Por tanto, \(L_k\) contiene las actividades que están disponibles para ser incorporadas en esa etapa lógica.
@@ -605,7 +605,7 @@ Se lee:
 El proceso termina correctamente cuando
 
 \[
-Q_m=A
+Q_m=\mathcal A
 \]
 
 para alguna iteración \(m\). Esto significa que todas las actividades han podido ordenarse.
@@ -615,7 +615,7 @@ Formalmente,
 \[
 G\text{ es un DAG}
 \quad\Longleftrightarrow\quad
-\exists m\geq 0:\ Q_m=A.
+\exists m\geq 0:\ Q_m=\mathcal A.
 \]
 
 Se lee:
@@ -629,7 +629,7 @@ Existe un problema cuando
 \[
 L_k=\varnothing
 \qquad\text{y}\qquad
-Q_k\neq A.
+Q_k\neq \mathcal A.
 \]
 
 Esto significa que:
@@ -659,7 +659,7 @@ Considérese el siguiente proyecto:
 El conjunto de actividades es
 
 \[
-A=\{A,B,C,D,E,F,G,H\}.
+\mathcal A=\{A,B,C,D,E,F,G,H\}.
 \]
 
 Los conjuntos de predecesoras son
@@ -764,7 +764,7 @@ L_4=\{H\}.
 Finalmente,
 
 \[
-Q_5=A.
+Q_5=\mathcal A.
 \]
 
 Por tanto, la red no contiene ciclos. Las capas topológicas son
@@ -974,10 +974,10 @@ EF_H=17+2=19.
 
 ## 13. Duración mínima del proyecto
 
-Sea \(A_{\mathrm{fin}}\) el conjunto de actividades finales. La duración mínima del proyecto es
+Sea \(\mathcal A_{\mathrm{fin}}\) el conjunto de actividades finales. La duración mínima del proyecto es
 
 \[
-T=\max_{a\in A_{\mathrm{fin}}}EF_a.
+T=\max_{a\in \mathcal A_{\mathrm{fin}}}EF_a.
 \]
 
 Se lee:
@@ -1386,14 +1386,14 @@ Las duraciones pueden generarse, por ejemplo, como enteros aleatorios entre una 
 
 ## 22. Algoritmo matemático completo
 
-Dada la información \((A,P,d)\):
+Dada la información \((\mathcal A,P,d)\):
 
 ### Paso 1. Validar las actividades
 
 Comprobar que los nombres son únicos y que
 
 \[
-\forall a\in A,\qquad P(a)\subseteq A\setminus\{a\}.
+\forall a\in \mathcal A,\qquad P(a)\subseteq \mathcal A\setminus\{a\}.
 \]
 
 Esta expresión reúne dos condiciones:
@@ -1404,7 +1404,7 @@ Esta expresión reúne dos condiciones:
 ### Paso 2. Construir los arcos
 
 \[
-E=\{(p,a)\in A\times A\mid p\in P(a)\}.
+E=\{(p,a)\in \mathcal A\times \mathcal A\mid p\in P(a)\}.
 \]
 
 ### Paso 3. Construir las capas topológicas
@@ -1418,19 +1418,19 @@ Q_0=\varnothing.
 En cada iteración:
 
 \[
-L_k=\{a\in A\setminus Q_k\mid P(a)\subseteq Q_k\},
+L_k=\{a\in \mathcal A\setminus Q_k\mid P(a)\subseteq Q_k\},
 \]
 
 \[
 Q_{k+1}=Q_k\cup L_k.
 \]
 
-Si \(L_k=\varnothing\) y \(Q_k\neq A\), rechazar la red porque contiene un ciclo.
+Si \(L_k=\varnothing\) y \(Q_k\neq \mathcal A\), rechazar la red porque contiene un ciclo.
 
 ### Paso 4. Construir los conjuntos de sucesoras
 
 \[
-S(a)=\{b\in A\mid a\in P(b)\}.
+S(a)=\{b\in \mathcal A\mid a\in P(b)\}.
 \]
 
 ### Paso 5. Realizar el recorrido hacia delante
@@ -1452,7 +1452,7 @@ EF_a=ES_a+d_a.
 ### Paso 6. Calcular la duración del proyecto
 
 \[
-T=\max_{a\in A_{\mathrm{fin}}}EF_a.
+T=\max_{a\in \mathcal A_{\mathrm{fin}}}EF_a.
 \]
 
 ### Paso 7. Realizar el recorrido hacia atrás
@@ -1574,13 +1574,13 @@ Estas extensiones pueden añadirse posteriormente sin modificar la idea fundamen
 
 | Símbolo | Lectura habitual | Significado |
 |---|---|---|
-| \(a\in A\) | “\(a\) pertenece a \(A\)” | \(a\) es un elemento de \(A\) |
-| \(a\notin A\) | “\(a\) no pertenece a \(A\)” | \(a\) no es un elemento de \(A\) |
+| \(a\in \mathcal A\) | “\(a\) pertenece a \(\mathcal A\)” | \(a\) es un elemento de \(\mathcal A\) |
+| \(a\notin \mathcal A\) | “\(a\) no pertenece a \(\mathcal A\)” | \(a\) no es un elemento de \(\mathcal A\) |
 | \(X\subseteq Y\) | “\(X\) es subconjunto de \(Y\)” | todo elemento de \(X\) está en \(Y\) |
 | \(\varnothing\) | “conjunto vacío” | conjunto sin elementos |
-| \(A\setminus Q\) | “\(A\) menos \(Q\)” | elementos de \(A\) que no están en \(Q\) |
+| \(\mathcal A\setminus Q\) | “\(\mathcal A\) menos \(Q\)” | elementos de \(\mathcal A\) que no están en \(Q\) |
 | \(X\cup Y\) | “unión de \(X\) e \(Y\)” | elementos de uno u otro conjunto |
-| \(A\times A\) | “producto cartesiano de \(A\) por \(A\)” | todos los pares ordenados posibles |
+| \(\mathcal A\times \mathcal A\) | “producto cartesiano de \(\mathcal A\) por \(\mathcal A\)” | todos los pares ordenados posibles |
 | \(\mid\) | “tal que” | introduce una condición en un conjunto |
 | \(\forall\) | “para todo” | la afirmación vale para todos los elementos |
 | \(\exists\) | “existe” | al menos un elemento cumple la condición |

@@ -18,28 +18,28 @@ The graph-construction model is based on set theory. The schedule calculation is
 Let the finite set of activities be
 
 \[
-A=\{a_1,a_2,\ldots,a_n\}.
+\mathcal A=\{a_1,a_2,\ldots,a_n\}.
 \]
 
-For each activity \(a\in A\), define its set of direct predecessors:
+For each activity \(a\in \mathcal A\), define its set of direct predecessors:
 
 \[
-P(a)\subseteq A.
+P(a)\subseteq \mathcal A.
 \]
 
 The complete project input is therefore
 
 \[
-\mathcal P=(A,P),
+\mathcal P=(\mathcal A,P),
 \]
 
 where
 
 \[
-P:A\longrightarrow 2^A
+P:\mathcal A\longrightarrow 2^{\mathcal A}
 \]
 
-is a set-valued function and \(2^A\) is the power set of \(A\).
+is a set-valued function and \(2^{\mathcal A}\) is the power set of \(\mathcal A\).
 
 For example,
 
@@ -54,13 +54,13 @@ means that activities \(A\) and \(B\) must both finish before activity \(D\) can
 Every predecessor must be an existing activity:
 
 \[
-\forall a\in A,\qquad P(a)\subseteq A.
+\forall a\in \mathcal A,\qquad P(a)\subseteq \mathcal A.
 \]
 
 An activity cannot be its own predecessor:
 
 \[
-\forall a\in A,\qquad a\notin P(a).
+\forall a\in \mathcal A,\qquad a\notin P(a).
 \]
 
 Because \(P(a)\) is a set, repeated predecessor names do not create repeated arcs.
@@ -78,13 +78,13 @@ G=(V,E),
 with
 
 \[
-V=A
+V=\mathcal A
 \]
 
 and
 
 \[
-E=\{(p,a)\in A\times A\mid p\in P(a)\}.
+E=\{(p,a)\in \mathcal A\times \mathcal A\mid p\in P(a)\}.
 \]
 
 Thus,
@@ -98,17 +98,17 @@ p\in P(a).
 The successor set of activity \(a\) is
 
 \[
-S(a)=\{b\in A\mid a\in P(b)\}.
+S(a)=\{b\in \mathcal A\mid a\in P(b)\}.
 \]
 
 The initial and final activity sets are
 
 \[
-A_{\mathrm{start}}=\{a\in A\mid P(a)=\varnothing\},
+\mathcal A_{\mathrm{start}}=\{a\in \mathcal A\mid P(a)=\varnothing\},
 \]
 
 \[
-A_{\mathrm{finish}}=\{a\in A\mid S(a)=\varnothing\}.
+\mathcal A_{\mathrm{finish}}=\{a\in \mathcal A\mid S(a)=\varnothing\}.
 \]
 
 A valid network may contain several initial activities and several final activities.
@@ -126,7 +126,7 @@ Q_0=\varnothing.
 At iteration \(k\), define
 
 \[
-L_k=\left\{a\in A\setminus Q_k\;\middle|\;P(a)\subseteq Q_k\right\}.
+L_k=\left\{a\in \mathcal A\setminus Q_k\;\middle|\;P(a)\subseteq Q_k\right\}.
 \]
 
 The set \(L_k\) contains every unprocessed activity whose predecessors have already been processed. Update
@@ -140,7 +140,7 @@ The network is acyclic if and only if the process eventually includes all activi
 \[
 G\text{ is a DAG}
 \quad\Longleftrightarrow\quad
-\exists m\ge 0:\;Q_m=A.
+\exists m\ge 0:\;Q_m=\mathcal A.
 \]
 
 A cycle is detected when
@@ -148,13 +148,13 @@ A cycle is detected when
 \[
 L_k=\varnothing
 \qquad\text{and}\qquad
-Q_k\neq A.
+Q_k\neq \mathcal A.
 \]
 
 The layers form a disjoint partition:
 
 \[
-A=L_0\mathbin{\dot\cup}L_1\mathbin{\dot\cup}\cdots\mathbin{\dot\cup}L_m.
+\mathcal A=L_0\mathbin{\dot\cup}L_1\mathbin{\dot\cup}\cdots\mathbin{\dot\cup}L_m.
 \]
 
 For every arc \((p,a)\in E\), the predecessor belongs to an earlier layer:
@@ -192,7 +192,7 @@ The transitive closure contains all direct and indirect relations. The transitiv
 Associate a deterministic duration with each activity:
 
 \[
-d:A\longrightarrow\mathbb R_{\ge 0}.
+d:\mathcal A\longrightarrow\mathbb R_{\ge 0}.
 \]
 
 The basic CPM model assumes:
@@ -241,10 +241,10 @@ EF_a=ES_a+d_a.
 
 ### Project duration
 
-Let \(A_{\mathrm{finish}}\) be the set of final activities. The earliest possible project completion time is
+Let \(\mathcal A_{\mathrm{finish}}\) be the set of final activities. The earliest possible project completion time is
 
 \[
-T=\max_{a\in A_{\mathrm{finish}}}EF_a.
+T=\max_{a\in \mathcal A_{\mathrm{finish}}}EF_a.
 \]
 
 ---
@@ -364,9 +364,9 @@ A project may have more than one critical path. In that case, each critical path
 
 ## 11. Compact algorithm
 
-Given \((A,P,d)\):
+Given \((\mathcal A,P,d)\):
 
-1. Verify that \(P(a)\subseteq A\setminus\{a\}\) for every \(a\in A\).
+1. Verify that \(P(a)\subseteq \mathcal A\setminus\{a\}\) for every \(a\in \mathcal A\).
 2. Construct
    \[
    E=\{(p,a)\mid p\in P(a)\}.
@@ -382,7 +382,7 @@ Given \((A,P,d)\):
    with the empty maximum defined as zero.
 6. Set
    \[
-   T=\max_{a\in A_{\mathrm{finish}}}EF_a.
+   T=\max_{a\in \mathcal A_{\mathrm{finish}}}EF_a.
    \]
 7. In reverse topological order, calculate
    \[

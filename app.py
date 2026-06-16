@@ -390,6 +390,45 @@ def normal_cdf(value: float, mean: float, std_dev: float) -> float:
     return 0.5 * (1 + math.erf(z / math.sqrt(2)))
 
 
+def normal_pdf(value: float, mean: float, std_dev: float) -> float:
+    if std_dev <= TOL:
+        return 0.0
+    z = (value - mean) / std_dev
+    return math.exp(-0.5 * z * z) / (std_dev * math.sqrt(2 * math.pi))
+
+
+def probability_distribution_data(
+    mean: float, std_dev: float, target: float
+) -> pd.DataFrame:
+    """Build a normal-density table split at the target completion time."""
+    if std_dev <= TOL:
+        return pd.DataFrame()
+
+    lower = max(0.0, min(mean - 4 * std_dev, target - 2 * std_dev))
+    upper = max(mean + 4 * std_dev, target + 2 * std_dev)
+    if upper <= lower:
+        upper = lower + 1.0
+
+    points = 160
+    step = (upper - lower) / (points - 1)
+    times = [lower + i * step for i in range(points)]
+    if lower < target < upper:
+        times.append(target)
+        times.sort()
+
+    rows = []
+    for time in times:
+        density = normal_pdf(time, mean, std_dev)
+        rows.append(
+            {
+                "Time": time,
+                "Finish by target": density if time <= target else 0.0,
+                "After target": density if time > target else 0.0,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 st.set_page_config(
     page_title="Didactic PERT / CPM — Activity on Node",
     page_icon="🕸️",
@@ -671,7 +710,28 @@ with network_tab:
                 step=1.0,
             )
             probability = normal_cdf(float(target), project_mean, project_std_dev)
-            st.metric("Approx. probability of finishing by target", f"{probability:.1%}")
+            metric_col, chart_col = st.columns([1, 2])
+            metric_col.metric(
+                "Approx. probability of finishing by target", f"{probability:.1%}"
+            )
+            metric_col.markdown(f"Mean: `{fmt(project_mean)}`")
+            metric_col.markdown(f"Std. deviation: `{fmt(project_std_dev)}`")
+
+            distribution = probability_distribution_data(
+                project_mean, project_std_dev, float(target)
+            )
+            if distribution.empty:
+                chart_col.info(
+                    "The critical-path variance is zero, so the finish-time distribution "
+                    "collapses to a single value."
+                )
+            else:
+                chart_col.area_chart(
+                    distribution,
+                    x="Time",
+                    y=["Finish by target", "After target"],
+                    height=280,
+                )
             st.caption(
                 "This approximation uses the expected critical path duration and the summed "
                 "PERT variances along the most variable critical path."
